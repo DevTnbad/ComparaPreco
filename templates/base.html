@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ComparaPreço Social</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+    <header class="topbar">
+        <div>
+            <h1>ComparaPreço Social</h1>
+            <p class="subtitle">Uma ferramenta simples para ajudar pessoas a economizar no dia a dia.</p>
+        </div>
+        <nav>
+            <a href="{{ url_for('index') }}">Comparar</a>
+            <a href="{{ url_for('history') }}">Histórico</a>
+        </nav>
+    </header>
+
+    <main class="container">
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% if messages %}
+                <div class="flash-list">
+                    {% for category, message in messages %}
+                        <div class="flash flash-{{ category }}">{{ message }}</div>
+                    {% endfor %}
+                </div>
+            {% endif %}
+        {% endwith %}
+
+        {% block content %}{% endblock %}
+    </main>
+
+    <script>
+        function digitsOnly(value) {
+            return String(value || '').replace(/\D/g, '');
+        }
+
+        function formatCentsPreview(value) {
+            const digits = digitsOnly(value);
+            const cents = digits ? parseInt(digits, 10) : 0;
+            return (cents / 100).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+        }
+
+        function formatQuantityPreview(value, unit) {
+            const digits = digitsOnly(value);
+            const amount = digits ? parseInt(digits, 10) : 0;
+            const baseValue = amount / 1000;
+            const label = unit === 'kg' ? 'Kilo' : 'Litro';
+            const formatted = baseValue.toLocaleString('pt-BR', {
+                minimumFractionDigits: 3,
+                maximumFractionDigits: 3,
+            });
+            return `${formatted} ${label}`;
+        }
+
+        function updateItemPreview(row) {
+            const priceInput = row.querySelector('input[name="price"]');
+            const measureInput = row.querySelector('input[name="measure"]');
+            const unitSelect = row.querySelector('select[name="unit"]');
+            const pricePreview = row.querySelector('.price-preview');
+            const measurePreview = row.querySelector('.measure-preview');
+            const measureHint = row.querySelector('.measure-hint');
+
+            if (priceInput && pricePreview) {
+                priceInput.value = digitsOnly(priceInput.value);
+                pricePreview.textContent = formatCentsPreview(priceInput.value);
+            }
+
+            if (measureInput && unitSelect && measurePreview && measureHint) {
+                measureInput.value = digitsOnly(measureInput.value);
+                measurePreview.textContent = formatQuantityPreview(measureInput.value, unitSelect.value);
+                measureHint.textContent = unitSelect.value === 'kg'
+                    ? 'Digite em gramas, sem vírgula. Ex.: 1500 = 1,500 Kilo.'
+                    : 'Digite em mililitros, sem vírgula. Ex.: 350 = 0,350 Litro.';
+            }
+        }
+
+        function bindRowEvents(row) {
+            const priceInput = row.querySelector('input[name="price"]');
+            const measureInput = row.querySelector('input[name="measure"]');
+            const unitSelect = row.querySelector('select[name="unit"]');
+
+            [priceInput, measureInput].forEach(input => {
+                if (input) {
+                    input.addEventListener('input', () => updateItemPreview(row));
+                }
+            });
+
+            if (unitSelect) {
+                unitSelect.addEventListener('change', () => updateItemPreview(row));
+            }
+
+            updateItemPreview(row);
+        }
+
+        function addRow() {
+            const container = document.getElementById('items-container');
+            if (!container) return;
+            const rows = container.querySelectorAll('.item-row');
+            const template = rows[rows.length - 1];
+            const clone = template.cloneNode(true);
+            clone.querySelectorAll('input').forEach(input => input.value = '');
+            clone.querySelector('select').value = 'l';
+            container.appendChild(clone);
+            bindRowEvents(clone);
+        }
+
+        function removeRow(button) {
+            const rows = document.querySelectorAll('.item-row');
+            if (rows.length <= 2) {
+                alert('É preciso manter pelo menos 2 itens para comparação.');
+                return;
+            }
+            button.closest('.item-row').remove();
+        }
+
+        document.addEventListener('DOMContentLoaded', () => {
+            document.querySelectorAll('.item-row').forEach(bindRowEvents);
+        });
+    </script>
+</body>
+</html>

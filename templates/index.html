@@ -1,0 +1,151 @@
+{% extends 'base.html' %}
+{% block content %}
+<section class="hero hero-compare card">
+    <div class="hero-copy">
+        <p class="eyebrow">Comparação rápida</p>
+        <h2>Descubra em segundos qual opção realmente ajuda a economizar</h2>
+        <p class="hero-text">Digite dois ou mais produtos, compare pelo custo por kilo ou litro e veja o ranking do mais vantajoso ao mais caro.</p>
+        <div class="hero-chips">
+            <span>Preço sem vírgula</span>
+            <span>Peso/volume sem vírgula</span>
+            <span>Histórico salvo automaticamente</span>
+        </div>
+    </div>
+    <div class="hero-side">
+        <div class="quick-rule">
+            <strong>Como o sistema entende os números</strong>
+            <p><b>Preço:</b> 550 = R$ 5,50</p>
+            <p><b>Litro:</b> 350 = 0,350 Litro</p>
+            <p><b>Kilo:</b> 1500 = 1,500 Kilo</p>
+        </div>
+        <a class="button secondary full-mobile" href="{{ url_for('history') }}">Abrir histórico</a>
+    </div>
+</section>
+
+<section class="card compare-shell">
+    <div class="form-head">
+        <div>
+            <h2>Produtos para comparar</h2>
+            <p>Preencha somente o necessário. O estabelecimento é opcional.</p>
+        </div>
+    </div>
+
+    <form method="post" class="compare-form">
+        <label class="field field-full field-establishment">
+            <span>Estabelecimento geral da comparação <small>(opcional)</small></span>
+            <input type="text" name="comparison_establishment" value="{{ establishment }}" placeholder="Ex.: Mercado do bairro">
+        </label>
+
+        <div id="items-container" class="items-grid">
+            {% for i in range(2) %}
+            <section class="item-row compare-card">
+                <div class="compare-card-top">
+                    <div>
+                        <span class="compare-card-label">Item {{ i + 1 }}</span>
+                        <strong>Produto para comparar</strong>
+                    </div>
+                    <button class="button ghost compact" type="button" onclick="removeRow(this)">Remover</button>
+                </div>
+
+                <div class="comparison-meta comparison-grid">
+                    <label class="field field-full">
+                        <span>Produto</span>
+                        <input type="text" name="product_name" placeholder="Ex.: Arroz, leite, água mineral">
+                    </label>
+
+                    <label class="field">
+                        <span>Peso/Volume</span>
+                        <input type="text" name="measure" inputmode="numeric" placeholder="Somente números">
+                        <small class="measure-hint">Digite em mililitros, sem vírgula. Ex.: 350 = 0,350 Litro.</small>
+                        <div class="live-preview">Convertido: <strong class="measure-preview">0,000 Litro</strong></div>
+                    </label>
+
+                    <label class="field">
+                        <span>Unidade</span>
+                        <select name="unit">
+                            <option value="l">Litro</option>
+                            <option value="kg">Kilo</option>
+                        </select>
+                    </label>
+
+                    <label class="field">
+                        <span>Preço</span>
+                        <input type="text" name="price" inputmode="numeric" placeholder="Somente números">
+                        <small>Ex.: 5 = R$ 0,05 | 550 = R$ 5,50</small>
+                        <div class="live-preview money-preview">Convertido: <strong class="price-preview">R$ 0,00</strong></div>
+                    </label>
+
+                    <label class="field field-full">
+                        <span>Estabelecimento do item <small>(opcional)</small></span>
+                        <input type="text" name="item_establishment" placeholder="Ex.: Atacadão, Guanabara, feira do bairro">
+                    </label>
+                </div>
+            </section>
+            {% endfor %}
+        </div>
+
+        <div class="actions-row compare-actions">
+            <button class="button secondary" type="button" onclick="addRow()">Adicionar outro item</button>
+            <button class="button" type="submit">Comparar agora</button>
+        </div>
+    </form>
+</section>
+
+{% if results %}
+<section class="card result-wrapper">
+    <div class="result-head">
+        <div>
+            <p class="eyebrow">Resultado</p>
+            <h2>Ranking da melhor compra</h2>
+            <p>Lista do menor custo proporcional para o maior.</p>
+        </div>
+        <div class="summary-badge">
+            Melhor compra: <strong>{{ results[0].product_name }}</strong>
+        </div>
+    </div>
+
+    <div class="results-list result-stack">
+        {% for item in results %}
+        <article class="result-card {{ item.color_class }}">
+            <div class="result-rank-strip"></div>
+            <div class="result-main">
+                <div class="result-top">
+                    <span class="position">{{ item.ranking_position }}º lugar</span>
+                    {% if loop.first %}
+                    <span class="badge">Melhor opção</span>
+                    {% endif %}
+                </div>
+
+                <h3>{{ item.product_name }}</h3>
+
+                <div class="result-metrics">
+                    <div class="metric-box">
+                        <span>Peso/Volume</span>
+                        <strong>{{ item.measure_display }}</strong>
+                    </div>
+                    <div class="metric-box">
+                        <span>Preço</span>
+                        <strong>R$ {{ item.price_display }}</strong>
+                    </div>
+                    <div class="metric-box metric-highlight">
+                        <span>Custo por {{ 'litro' if item.base_unit == 'L' else 'kilo' }}</span>
+                        <strong>R$ {{ item.unit_price_display }}/{{ item.base_unit }}</strong>
+                    </div>
+                </div>
+
+                {% if loop.first and item.economy_vs_second is not none %}
+                <p class="economy-line"><strong>Economia vs 2º lugar:</strong> {{ format_percent(item.economy_vs_second) }}%</p>
+                {% endif %}
+                {% if loop.first and item.economy_vs_expensive is not none %}
+                <p class="economy-line"><strong>Economia vs mais caro:</strong> {{ format_percent(item.economy_vs_expensive) }}%</p>
+                {% endif %}
+                {% if item.item_establishment %}
+                <p class="subtle-line"><strong>Estabelecimento:</strong> {{ item.item_establishment }}</p>
+                {% endif %}
+            </div>
+        </article>
+        {% endfor %}
+    </div>
+</section>
+{% endif %}
+{% endblock %}

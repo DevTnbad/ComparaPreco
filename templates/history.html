@@ -1,0 +1,64 @@
+{% extends 'base.html' %}
+{% block content %}
+<section class="hero card">
+    <div>
+        <p class="eyebrow">Histórico</p>
+        <h2>Comparações já realizadas</h2>
+        <p class="hero-text">Busque pelo nome do produto para encontrar comparações anteriores salvas automaticamente.</p>
+    </div>
+    <a class="button secondary" href="{{ url_for('index') }}">Voltar para comparar</a>
+</section>
+
+<section class="card">
+    <form class="search-form search-inline" method="get">
+        <input type="text" name="q" placeholder="Buscar por nome do produto" value="{{ search }}">
+        <button class="button" type="submit">Buscar</button>
+    </form>
+</section>
+
+{% if history_data %}
+    {% for entry in history_data %}
+    <section class="card">
+        <div class="history-header">
+            <div>
+                <h3>{{ entry.comparison.best_item_name }}</h3>
+                <p>{{ entry.comparison.created_at }}{% if entry.comparison.establishment %} • {{ entry.comparison.establishment }}{% endif %}</p>
+            </div>
+            <div class="history-best-price">
+                Melhor custo: R$ {{ format_brl(entry.comparison.best_unit_price) }}/{{ entry.comparison.base_type }}
+            </div>
+        </div>
+
+        <div class="results-list">
+            {% for item in entry.rows %}
+            <article class="result-card {{ item.color_class }}">
+                <div class="result-top">
+                    <span class="position">{{ item.ranking_position }}º lugar</span>
+                    {% if loop.first %}
+                    <span class="badge">Melhor opção</span>
+                    {% endif %}
+                </div>
+                <h3>{{ item.product_name }}</h3>
+                <p><strong>Peso/Volume convertido:</strong> {{ item.measure_display }}</p>
+                <p><strong>Preço convertido:</strong> R$ {{ item.price_display }}</p>
+                <p><strong>Custo por {{ 'litro' if item.base_unit == 'L' else 'kilo' }}:</strong> R$ {{ item.unit_price_display }}/{{ item.base_unit }}</p>
+                {% if loop.first and item.economy_vs_second is not none %}
+                <p class="economy-line"><strong>Economia vs 2º lugar:</strong> {{ format_percent(item.economy_vs_second) }}%</p>
+                {% endif %}
+                {% if loop.first and item.economy_vs_expensive is not none %}
+                <p class="economy-line"><strong>Economia vs mais caro:</strong> {{ format_percent(item.economy_vs_expensive) }}%</p>
+                {% endif %}
+                {% if item.establishment %}
+                <p><strong>Estabelecimento:</strong> {{ item.establishment }}</p>
+                {% endif %}
+            </article>
+            {% endfor %}
+        </div>
+    </section>
+    {% endfor %}
+{% else %}
+<section class="card empty-state">
+    <p>Nenhuma comparação encontrada.</p>
+</section>
+{% endif %}
+{% endblock %}
